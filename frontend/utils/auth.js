@@ -1,143 +1,87 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback } from 'react'
 
-// Hook para gerenciar autenticação do usuário
 export function useAuth() {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(null)
+  const [bases, setBases] = useState([])
+  const [selectedBase, setSelectedBase] = useState(null)
+  const [loading, setLoading] = useState(true)
 
-  // Função para sincronizar dados do usuário com localStorage
   const syncUserData = useCallback(() => {
-    console.log('🔄 syncUserData chamado');
-    
-    const token = localStorage.getItem('token');
-    const userData = localStorage.getItem('userData');
+    if (typeof window === 'undefined') return
 
-    console.log('📊 Dados do localStorage:', {
-      hasToken: !!token,
-      hasUserData: !!userData
-    });
+    const token = localStorage.getItem('token')
+    const userData = localStorage.getItem('userData')
+    const userBases = localStorage.getItem('userBases')
+    const rawSelectedBase = localStorage.getItem('selectedBase')
 
     if (token && userData) {
       try {
-        const parsedUser = JSON.parse(userData);
-        
-        // Garantir shape e id presentes
-        const userWithCompany = {
-          ...parsedUser,
-          id: parsedUser.id
-        };
-        
-        console.log('✅ Usuário sincronizado:', userWithCompany);
-        setUser(userWithCompany);
-      } catch (error) {
-        console.error('❌ Erro ao parsear dados do usuário:', error);
-        localStorage.removeItem('token');
-        localStorage.removeItem('userData');
-        setUser(null);
+        setUser(JSON.parse(userData))
+        setBases(userBases ? JSON.parse(userBases) : [])
+        setSelectedBase(rawSelectedBase ? JSON.parse(rawSelectedBase) : null)
+      } catch {
+        localStorage.removeItem('token')
+        localStorage.removeItem('userData')
+        localStorage.removeItem('userBases')
+        localStorage.removeItem('selectedBase')
+        setUser(null)
+        setBases([])
+        setSelectedBase(null)
       }
     } else {
-      console.log('❌ Token ou userData não encontrados');
-      setUser(null);
+      setUser(null)
+      setBases([])
+      setSelectedBase(null)
     }
-    
-    setLoading(false);
-  }, []);
+
+    setLoading(false)
+  }, [])
 
   useEffect(() => {
-    console.log('🚀 useAuth - useEffect inicial executado');
-    // Sincronização inicial
-    syncUserData();
+    syncUserData()
+    window.addEventListener('storage', syncUserData)
+    return () => window.removeEventListener('storage', syncUserData)
+  }, [syncUserData])
 
-    // Listener para mudanças no localStorage
-    const handleStorageChange = (e) => {
-      if (e.key === 'userData') {
-        console.log('🔄 Mudança detectada no localStorage:', e.key, e.newValue);
-        syncUserData();
-      }
-    };
+  const saveSession = useCallback(({ token, user: nextUser, bases: nextBases }) => {
+    localStorage.setItem('token', token)
+    localStorage.setItem('userData', JSON.stringify(nextUser))
+    localStorage.setItem('userBases', JSON.stringify(nextBases || []))
+    setUser(nextUser)
+    setBases(nextBases || [])
 
-    // Adicionar listener para mudanças no localStorage
-    window.addEventListener('storage', handleStorageChange);
-    
-    return () => {
-      window.removeEventListener('storage', handleStorageChange);
-    };
-  }, [syncUserData]);
-
-  const logout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('userData');
-    setUser(null);
-  };
-
-  const changeCompany = () => {
-    // Limpar dados de empresa dentro de userData
-    const raw = localStorage.getItem('userData');
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw);
-        const updated = { ...parsed };
-        delete updated.companyId;
-        delete updated.companyName;
-        delete updated.userRole;
-        localStorage.setItem('userData', JSON.stringify(updated));
-      } catch {}
-    }
-    syncUserData();
-  };
-
-  const updateUser = (userData) => {
-    setUser(userData);
-    localStorage.setItem('userData', JSON.stringify(userData));
-  };
-
-  // Função para atualizar dados da empresa selecionada
-  const updateCompanyData = useCallback((companyId, companyName, userRole) => {
-    console.log('🔄 updateCompanyData chamado com:', { companyId, companyName, userRole });
-    
-    // Buscar dados atuais do usuário do localStorage
-    const userData = localStorage.getItem('userData');
-    if (userData) {
-      try {
-        const parsedUser = JSON.parse(userData);
-        const updatedUser = {
-          ...parsedUser,
-          companyId,
-          companyName,
-          userRole
-        };
-        
-        // Atualizar localStorage primeiro
-        localStorage.setItem('userData', JSON.stringify(updatedUser));
-        
-        // Atualizar estado imediatamente
-        setUser(updatedUser);
-        setLoading(false);
-        
-        console.log('✅ Usuário atualizado imediatamente:', updatedUser);
-        
-        // Forçar sincronização adicional para garantir
-        setTimeout(() => {
-          syncUserData();
-        }, 10);
-        
-      } catch (error) {
-        console.error('❌ Erro ao atualizar dados da empresa:', error);
-        syncUserData(); // Fallback para sincronização normal
-      }
+    if (nextBases && nextBases.length === 1) {
+      localStorage.setItem('selectedBase', JSON.stringify(nextBases[0]))
+      setSelectedBase(nextBases[0])
     } else {
-      console.log('❌ Dados do usuário não encontrados no localStorage');
-      syncUserData(); // Fallback para sincronização normal
+      localStorage.removeItem('selectedBase')
+      setSelectedBase(null)
     }
-  }, [syncUserData]);
+  }, [])
 
-  return { 
-    user, 
-    loading, 
-    logout, 
-    changeCompany, 
-    updateUser, 
-    updateCompanyData,
-    syncUserData 
-  };
+  const selectBase = useCallback((base) => {
+    localStorage.setItem('selectedBase', JSON.stringify(base))
+    setSelectedBase(base)
+  }, [])
+
+  const logout = useCallback(() => {
+    localStorage.removeItem('token')
+    localStorage.removeItem('userData')
+    localStorage.removeItem('userBases')
+    localStorage.removeItem('selectedBase')
+    setUser(null)
+    setBases([])
+    setSelectedBase(null)
+  }, [])
+
+  return {
+    user,
+    bases,
+    selectedBase,
+    loading,
+    saveSession,
+    selectBase,
+    logout,
+    syncUserData,
+  }
 }

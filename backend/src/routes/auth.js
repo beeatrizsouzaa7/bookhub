@@ -2,94 +2,193 @@ const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const pool = require("../config/database");
+const verifyToken = require("../middlewares/auth");
 
 const router = express.Router();
 const saltRounds = 10;
 
-// Rota de registro de usuário
+async function getUserBases(userId, isSuperAdmin) {
+  const [bases] = await pool.query(
+    `SELECT
+       e.id AS id_empresa,
+       e.nome AS nome_base,
+       e.razao_social,
+       COALESCE(ue.cargo, IF(u.is_super_admin = 1, 'super_admin', NULL)) AS cargo
+     FROM usuarios u
+     JOIN empresas e ON e.ativo = 1
+     LEFT JOIN usuario_empresa ue
+       ON ue.id_usuario = u.id
+       AND ue.id_empresa = e.id
+       AND ue.ativo = 1
+     WHERE u.id = ?
+       AND (u.is_super_admin = 1 OR ue.id IS NOT NULL)
+     ORDER BY e.nome ASC`,
+    [userId]
+  );
+
+  return bases.map((b) => ({
+    ...b,
+    cargo: isSuperAdmin ? "super_admin" : b.cargo,
+  }));
+}
+
+// Registro de usuário (opcionalmente já vinculando a uma base)
 router.post("/register", async (req, res) => {
-  const { email, password, full_name } = req.body;
+  const {
+    nome,
+    email,
+    senha,
+    telefone,
+    cpf,
+    tipo_perfil = "leitora",
+    idioma_preferido = "pt-BR",
+    id_empresa,
+  } = req.body;
+
+  if (!nome || !email || !senha || !cpf) {
+    return res.status(400).json({
+      error: "Campos obrigatórios: nome, email, senha e cpf.",
+    });
+  }
+
+  const cpfDigits = String(cpf).replace(/\D/g, "");
+  if (cpfDigits.length !== 11) {
+    return res.status(400).json({
+      error: "CPF inválido. Informe 11 dígitos.",
+    });
+  }
+
+  if (telefone) {
+    const phoneDigits = String(telefone).replace(/\D/g, "");
+    if (phoneDigits.length < 10 || phoneDigits.length > 11) {
+      return res.status(400).json({
+        error: "Telefone inválido. Informe 10 ou 11 dígitos.",
+      });
+    }
+  }
+
+  if (String(senha).length < 6) {
+    return res.status(400).json({
+      error: "A senha deve ter pelo menos 6 caracteres.",
+    });
+  }
 
   try {
-    // Verifica se o usuário já existe
-    const [existingUser] = await pool.query("SELECT * FROM users WHERE email = ?", [email]);
-
-    if (existingUser.length > 0) {
-      return res.status(400).json({ error: "E-mail já cadastrado." });
-    }
-
-    // Criptografa a senha
-    const hashedPassword = await bcrypt.hash(password, saltRounds);
-
-    // Insere o usuário no banco de dados
-    await pool.query(
-      "INSERT INTO users (email, password_hash, full_name) VALUES (?, ?, ?)",
-      [email, hashedPassword, full_name]
+    const [existing] = await pool.query(
+      "SELECT id FROM usuarios WHERE email = ? OR cpf = ?",
+      [email, cpf]
     );
 
-    res.status(201).json({ message: "Usuário cadastrado com sucesso!" });
+    if (existing.length > 0) {
+      return res.status(400).json({ error: "E-mail ou CPF já cadastrado." });
+    }
+
+    const hashedPassword = await bcrypt.hash(senha, saltRounds);
+
+    const [result] = await pool.query(
+      `INSERT INTO usuarios
+         (nome, email, senha, telefone, cpf, tipo_perfil)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [nome, email, hashedPassword, telefone || null, cpf, tipo_perfil]
+    );
+
+    const userId = result.insertId;
+
+    if (id_empresa) {
+      await pool.query(
+        `INSERT INTO usuario_empresa (id_usuario, id_empresa, cargo)
+         VALUES (?, ?, 'usuario')`,
+        [userId, id_empresa]
+      );
+    }
+
+    return res.status(201).json({
+      message: "Usuário cadastrado com sucesso!",
+      id: userId,
+    });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Erro ao registrar usuário." });
+    console.error("Erro ao registrar usuário:", error);
+    return res.status(500).json({ error: "Erro ao registrar usuário." });
   }
 });
 
-// Rota de login
+// Login: retorna token, dados do usuário e as bases vinculadas
 router.post("/login", async (req, res) => {
-  const { email, password } = req.body;
+  const { email, senha } = req.body;
+
+  if (!email || !senha) {
+    return res.status(400).json({ error: "Informe email e senha." });
+  }
 
   try {
-    // Busca o usuário no banco de dados
-    const [user] = await pool.query(`
-      SELECT 
-        id, 
-        email, 
-        full_name,
-        password_hash,
-         avatar_url,
-         role
-      FROM users
-      WHERE email = ?
-    `, [email]);
+    const [rows] = await pool.query(
+      `SELECT
+         id, nome, email, senha, telefone, cpf,
+         is_super_admin, tipo_perfil, ativo
+       FROM usuarios
+       WHERE email = ?`,
+      [email]
+    );
 
-    if (user.length === 0) {
+    if (rows.length === 0) {
       return res.status(400).json({ error: "E-mail ou senha inválidos." });
     }
 
-    const userData = user[0];
+    const userData = rows[0];
 
-    // Verifica se a senha está correta
-    const validPassword = await bcrypt.compare(password, userData.password_hash);
+    if (!userData.ativo) {
+      return res.status(403).json({ error: "Usuário inativo." });
+    }
 
+    const validPassword = await bcrypt.compare(senha, userData.senha);
     if (!validPassword) {
       return res.status(400).json({ error: "E-mail ou senha inválidos." });
     }
 
-    // Gera o token JWT
+    const isSuperAdmin = Boolean(userData.is_super_admin);
+    const bases = await getUserBases(userData.id, isSuperAdmin);
+
     const token = jwt.sign(
-      { id: userData.id, email: userData.email },
+      {
+        id: userData.id,
+        email: userData.email,
+        is_super_admin: isSuperAdmin,
+      },
       process.env.JWT_SECRET,
-      { expiresIn: "1h" }
+      { expiresIn: "8h" }
     );
 
-    // Retorna tudo que o frontend precisa (sem password_hash)
-    res.json({
+    return res.json({
       token,
       user: {
         id: userData.id,
+        nome: userData.nome,
         email: userData.email,
-        full_name: userData.full_name,
-        avatar_url: userData.avatar_url,
-        role: userData.role
-      }
+        telefone: userData.telefone,
+        cpf: userData.cpf,
+        is_super_admin: isSuperAdmin,
+        tipo_perfil: userData.tipo_perfil,
+      },
+      bases,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Erro ao fazer login." });
+    console.error("Erro ao fazer login:", error);
+    return res.status(500).json({ error: "Erro ao fazer login." });
   }
 });
 
-// Rota de redefinição de senha (sem autenticação)
+// Lista as bases disponíveis para o usuário autenticado
+router.get("/bases", verifyToken, async (req, res) => {
+  try {
+    const bases = await getUserBases(req.user.id, Boolean(req.user.is_super_admin));
+    return res.json({ bases });
+  } catch (error) {
+    console.error("Erro ao buscar bases:", error);
+    return res.status(500).json({ error: "Erro ao listar bases do usuário." });
+  }
+});
+
+// Redefinição de senha
 router.post("/reset-password", async (req, res) => {
   const { email, newPassword, confirmPassword } = req.body;
 
@@ -102,27 +201,26 @@ router.post("/reset-password", async (req, res) => {
   }
 
   try {
-    // Verifica se o usuário existe
-    const [user] = await pool.query("SELECT * FROM users WHERE email = ?", [email]);
+    const [user] = await pool.query("SELECT id FROM usuarios WHERE email = ?", [email]);
 
-    // Não expõe se existe ou não
     if (user.length === 0) {
-      return res.status(200).json({ message: "Se o e-mail existir, a senha será redefinida." });
+      return res.status(200).json({
+        message: "Se o e-mail existir, a senha será redefinida.",
+      });
     }
 
-    // Criptografa a nova senha
     const hashedPassword = await bcrypt.hash(newPassword, saltRounds);
+    await pool.query("UPDATE usuarios SET senha = ? WHERE email = ?", [
+      hashedPassword,
+      email,
+    ]);
 
-    // Atualiza a senha no banco
-    await pool.query(
-      "UPDATE users SET password_hash = ? WHERE email = ?",
-      [hashedPassword, email]
-    );
-
-    res.status(200).json({ message: "Se o e-mail existir, a senha será redefinida." });
+    return res.status(200).json({
+      message: "Se o e-mail existir, a senha será redefinida.",
+    });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Erro ao redefinir senha." });
+    console.error("Erro ao redefinir senha:", error);
+    return res.status(500).json({ error: "Erro ao redefinir senha." });
   }
 });
 

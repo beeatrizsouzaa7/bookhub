@@ -1,16 +1,22 @@
 const jwt = require("jsonwebtoken");
 
 const verifyToken = (req, res, next) => {
-  const token = req.header("Authorization");
+  const authHeader = req.header("Authorization");
 
-  if (!token) return res.status(401).json({ error: "Acesso negado!" });
+  if (!authHeader) {
+    return res.status(401).json({ error: "Acesso negado! Token não informado." });
+  }
+
+  const token = authHeader.startsWith("Bearer ")
+    ? authHeader.slice(7).trim()
+    : authHeader.trim();
 
   try {
-    const verified = jwt.verify(token.replace("Bearer ", ""), process.env.JWT_SECRET);
-    req.user = verified; // Adiciona os dados do usuário ao request
+    const verified = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = verified; // { id, email, is_super_admin }
     next();
   } catch (error) {
-    res.status(400).json({ error: "Token inválido!" });
+    return res.status(401).json({ error: "Token inválido ou expirado!" });
   }
 };
 
