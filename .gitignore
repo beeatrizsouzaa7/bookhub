@@ -21,6 +21,12 @@ dist/
 .DS_Store
 Thumbs.db
 
+# IDEs / Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
 # Misc
 coverage/
 *.local
