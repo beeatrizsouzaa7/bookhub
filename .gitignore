@@ -1,4 +1,4 @@
-﻿# Node
+# Node
 node_modules/
 
 # Logs
@@ -25,3 +25,14 @@ Thumbs.db
 coverage/
 *.local
 *.log
+*.tsbuildinfo
+.eslintcache
+.turbo/
+
+# Env & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
