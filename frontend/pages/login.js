@@ -1,45 +1,50 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import Head from 'next/head'
+import Link from 'next/link'
 import { useRouter } from 'next/router'
 import axios from 'axios'
-import { Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff, CheckCircle2, AlertCircle, X } from 'lucide-react'
 import HubHeader from '../components/menu/HubHeader'
-import { onlyLetters, onlyDigits, maskCPF, isValidCPF, maskPhone } from '../utils/masks'
-import styles from '../styles/hub.module.css'
+import LandingBackdrop from '../components/LandingBackdrop'
+import AuthBookshelf from '../components/AuthBookshelf'
+import styles from '../styles/landing.module.css'
 
 export default function LoginPage({ auth }) {
   const router = useRouter()
-  const [mode, setMode] = useState('login')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
   const [form, setForm] = useState({
-    nome: '',
     email: '',
     senha: '',
-    telefone: '',
-    cpf: '',
-    tipo_perfil: 'leitora',
-    idioma_preferido: 'pt-BR',
   })
+
+  const [toast, setToast] = useState(null)
+
+  useEffect(() => {
+    if (router.query.created === '1') {
+      const msg = 'Cadastro realizado! Faça login para acessar o HubLiterary.'
+      setSuccess(msg)
+      setToast({ type: 'success', title: 'Conta criada', message: msg })
+    }
+  }, [router.query.created])
+
+  useEffect(() => {
+    if (!toast) return
+    const timer = setTimeout(() => setToast(null), 4500)
+    return () => clearTimeout(timer)
+  }, [toast])
 
   const handleChange = (e) => {
     const { name, value } = e.target
     let formatted = value
-
-    if (name === 'nome') {
-      formatted = onlyLetters(value).slice(0, 150)
-    } else if (name === 'cpf') {
-      formatted = maskCPF(value)
-    } else if (name === 'telefone') {
-      formatted = maskPhone(value)
-    } else if (name === 'email') {
+    if (name === 'email') {
       formatted = value.trim().slice(0, 180)
     } else if (name === 'senha') {
       formatted = value.slice(0, 100)
     }
-
     setForm((prev) => ({ ...prev, [name]: formatted }))
   }
 
@@ -47,161 +52,88 @@ export default function LoginPage({ auth }) {
     e.preventDefault()
     setError('')
     setSuccess('')
-
-    if (mode === 'register') {
-      if (form.nome.trim().length < 3) {
-        setError('Informe um nome válido (mínimo 3 letras).')
-        return
-      }
-      if (!isValidCPF(form.cpf)) {
-        setError('CPF inválido. Digite os 11 números de um CPF válido.')
-        return
-      }
-      const phoneDigits = onlyDigits(form.telefone)
-      if (form.telefone && (phoneDigits.length < 10 || phoneDigits.length > 11)) {
-        setError('Telefone inválido. Informe DDD + número (10 ou 11 dígitos).')
-        return
-      }
-      if (form.senha.length < 6) {
-        setError('A senha deve ter pelo menos 6 caracteres.')
-        return
-      }
-    }
-
     setLoading(true)
 
     try {
-      if (mode === 'login') {
-        const { data } = await axios.post('/auth/login', {
-          email: form.email,
-          senha: form.senha,
-        })
-        auth.saveSession(data)
+      const { data } = await axios.post('/auth/login', {
+        email: form.email,
+        senha: form.senha,
+      })
+      auth.saveSession(data)
+      setToast({
+        type: 'success',
+        title: 'Bem-vindo ao HubLiterary!',
+        message: 'Você conseguiu entrar no HubLiterary. Redirecionando...',
+      })
+      setTimeout(() => {
         router.push('/selecionar-base')
-      } else {
-        await axios.post('/auth/register', {
-          nome: form.nome.trim(),
-          email: form.email,
-          senha: form.senha,
-          telefone: form.telefone || null,
-          cpf: form.cpf,
-          tipo_perfil: form.tipo_perfil,
-          idioma_preferido: form.idioma_preferido,
-        })
-        setSuccess('Cadastro realizado! Faça login para acessar suas bases.')
-        setMode('login')
-      }
+      }, 1100)
     } catch (err) {
-      setError(err.response?.data?.error || 'Erro ao processar solicitação.')
+      const msg = !err.response
+        ? 'Não foi possível conectar ao servidor. Verifique se o backend está rodando na porta 5000.'
+        : err.response?.data?.error || 'E-mail ou senha incorretos. Verifique suas credenciais.'
+      setError(msg)
+      setToast({
+        type: 'error',
+        title: !err.response ? 'Servidor indisponível' : 'Falha ao entrar',
+        message: msg,
+      })
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className={styles.page}>
-      <HubHeader auth={auth} />
+    <LandingBackdrop>
+      <Head>
+        <title>Entrar — HubLiterary</title>
+      </Head>
+
+      <HubHeader auth={auth} variant="landing" />
+
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`${styles.authToast} ${
+            toast.type === 'success' ? styles.authToastSuccess : styles.authToastError
+          }`}
+        >
+          <span className={styles.authToastIcon}>
+            {toast.type === 'success' ? <CheckCircle2 size={20} /> : <AlertCircle size={20} />}
+          </span>
+          <div className={styles.authToastBody}>
+            <strong className={styles.authToastTitle}>{toast.title}</strong>
+            <p className={styles.authToastMsg}>{toast.message}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            className={styles.authToastClose}
+            aria-label="Fechar aviso"
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
 
       <div className={styles.authWrapper}>
+        <AuthBookshelf />
         <div className={styles.authCard}>
-          <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('login')
-                setError('')
-              }}
-              className={`${styles.tabBtn} ${mode === 'login' ? styles.tabBtnActive : ''}`}
-              style={{ flex: 1 }}
-            >
-              Entrar
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('register')
-                setError('')
-              }}
-              className={`${styles.tabBtn} ${mode === 'register' ? styles.tabBtnActive : ''}`}
-              style={{ flex: 1 }}
-            >
-              Criar conta
-            </button>
-          </div>
-
-          <h1 style={{ fontSize: '1.6rem', margin: '0 0 6px' }}>
-            {mode === 'login' ? 'Acesse sua base' : 'Cadastro HubLiterary'}
-          </h1>
-          <p className={styles.cardText} style={{ marginBottom: 20 }}>
-            {mode === 'login'
-              ? 'Entre para visualizar as bases vinculadas ao seu usuário.'
-              : 'Crie seu perfil de leitora ou escritora na plataforma.'}
+          <h1 className={styles.authTitle}>Entrar</h1>
+          <p className={styles.authSubtitle}>
+            Entre para visualizar as bases vinculadas ao seu usuário.
           </p>
 
-          {error && <div className={styles.alertError}>{error}</div>}
-          {success && <div className={styles.alertSuccess}>{success}</div>}
+          {error && <div className={styles.authAlertError}>{error}</div>}
+          {success && <div className={styles.authAlertSuccess}>{success}</div>}
 
           <form onSubmit={handleSubmit}>
-            {mode === 'register' && (
-              <>
-                <div className={styles.formGroup}>
-                  <label className={styles.label}>Nome completo</label>
-                  <input
-                    className={styles.input}
-                    name="nome"
-                    placeholder="Somente letras"
-                    maxLength={150}
-                    value={form.nome}
-                    onChange={handleChange}
-                    required
-                  />
-                </div>
-                <div className={styles.formGroup}>
-                  <label className={styles.label}>CPF</label>
-                  <input
-                    className={styles.input}
-                    name="cpf"
-                    inputMode="numeric"
-                    placeholder="000.000.000-00"
-                    maxLength={14}
-                    value={form.cpf}
-                    onChange={handleChange}
-                    required
-                  />
-                </div>
-                <div className={styles.formGroup}>
-                  <label className={styles.label}>Telefone</label>
-                  <input
-                    className={styles.input}
-                    name="telefone"
-                    inputMode="numeric"
-                    placeholder="(00) 00000-0000"
-                    maxLength={15}
-                    value={form.telefone}
-                    onChange={handleChange}
-                  />
-                </div>
-                <div className={styles.formGroup}>
-                  <label className={styles.label}>Perfil</label>
-                  <select
-                    className={styles.select}
-                    name="tipo_perfil"
-                    value={form.tipo_perfil}
-                    onChange={handleChange}
-                  >
-                    <option value="leitora">Leitora</option>
-                    <option value="escritora">Escritora</option>
-                    <option value="ambos">Leitora e Escritora</option>
-                  </select>
-                </div>
-              </>
-            )}
-
-            <div className={styles.formGroup}>
-              <label className={styles.label}>E-mail</label>
+            <div className={styles.authFormGroup}>
+              <label className={styles.authLabel}>E-mail</label>
               <input
                 type="email"
-                className={styles.input}
+                className={styles.authInput}
                 name="email"
                 placeholder="nome@exemplo.com"
                 maxLength={180}
@@ -211,16 +143,15 @@ export default function LoginPage({ auth }) {
               />
             </div>
 
-            <div className={styles.formGroup}>
-              <label className={styles.label}>Senha</label>
+            <div className={styles.authFormGroup}>
+              <label className={styles.authLabel}>Senha</label>
               <div style={{ position: 'relative' }}>
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  className={styles.input}
+                  className={styles.authInput}
                   style={{ paddingRight: 40 }}
                   name="senha"
-                  placeholder={mode === 'register' ? 'Mínimo 6 caracteres' : 'Sua senha'}
-                  minLength={mode === 'register' ? 6 : undefined}
+                  placeholder="Sua senha"
                   maxLength={100}
                   value={form.senha}
                   onChange={handleChange}
@@ -230,19 +161,7 @@ export default function LoginPage({ auth }) {
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Ocultar senha' : 'Visualizar senha'}
-                  style={{
-                    position: 'absolute',
-                    right: 10,
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: 'transparent',
-                    border: 'none',
-                    cursor: 'pointer',
-                    color: '#57534e',
-                    display: 'flex',
-                    alignItems: 'center',
-                    padding: 4,
-                  }}
+                  className={styles.authEyeBtn}
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
@@ -252,14 +171,21 @@ export default function LoginPage({ auth }) {
             <button
               type="submit"
               className={styles.btnPrimary}
-              style={{ width: '100%', marginTop: 6 }}
+              style={{ width: '100%', marginTop: 8 }}
               disabled={loading}
             >
-              {loading ? 'Aguarde...' : mode === 'login' ? 'Entrar' : 'Cadastrar'}
+              {loading ? 'Aguarde...' : 'Entrar'}
             </button>
           </form>
+
+          <p className={styles.authFooter}>
+            Ainda não tem conta?{' '}
+            <Link href="/criar-conta" className={styles.authFooterLink}>
+              Criar conta
+            </Link>
+          </p>
         </div>
       </div>
-    </div>
+    </LandingBackdrop>
   )
 }
