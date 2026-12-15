@@ -3,9 +3,9 @@
 /* Variáveis CSS para modo claro (padrão) */
 :root {
   /* Cores Primárias */
-  --color-primary: #8b5cf6;
-  --color-primary-gradient-start: #6A0DAD;
-  --color-primary-gradient-end: #8A2BE2;
+  --color-primary: #9E4B28;
+  --color-primary-gradient-start: #7D361A;
+  --color-primary-gradient-end: #C46D3B;
   
   /* Cores de Fundo */
   --color-bg-primary: #FFFFFF;
@@ -20,9 +20,9 @@
   --color-form-border: #D1D5DB;
   
   /* Botões */
-  --color-button-normal: #8b5cf6;
-  --color-button-hover: #7B1FD0;
-  --color-button-pressed: #6C1BBE;
+  --color-button-normal: #9E4B28;
+  --color-button-hover: #7D361A;
+  --color-button-pressed: #632A13;
   
   /* Cores de Acento */
   --color-success: #10B981;
@@ -50,13 +50,13 @@
 /* Variáveis CSS para modo escuro */
 [data-theme="dark"] {
   /* Cores Primárias (mantêm as mesmas) */
-  --color-primary: #8b5cf6;
-  --color-primary-gradient-start: #6A0DAD;
-  --color-primary-gradient-end: #8A2BE2;
+  --color-primary: #e11d48;
+  --color-primary-gradient-start: #881337;
+  --color-primary-gradient-end: #be123c;
   
   /* Cores de Fundo */
-  --color-bg-primary: #1A1A2E;
-  --color-bg-secondary: #1d1d33;
+  --color-bg-primary: #1a0c14;
+  --color-bg-secondary: #22101a;
   
   /* Cores de Texto */
   --color-text-primary: #F0F2F5;
@@ -67,9 +67,9 @@
   --color-form-border: #4A4A6A;
   
   /* Botões (mantêm as mesmas) */
-  --color-button-normal: #8b5cf6;
-  --color-button-hover: #7B1FD0;
-  --color-button-pressed: #6C1BBE;
+  --color-button-normal: #e11d48;
+  --color-button-hover: #9f1239;
+  --color-button-pressed: #881337;
   
   /* Cores de Acento (mantêm as mesmas) */
   --color-success: #10B981;
@@ -318,7 +318,7 @@ body {
 }
 
 .bg-indigo-600 {
-  background-color: #4f46e5;
+  background-color: #881337;
 }
 
 .text-gray-900 {
@@ -403,7 +403,7 @@ body {
 }
 
 .border-l-blue-500 {
-  border-left-color: #3b82f6;
+  border-left-color: #f43f5e;
 }
 
 .border-transparent {
@@ -490,7 +490,7 @@ input, textarea, select {
 input:focus, textarea:focus, select:focus {
   border-color: var(--color-primary);
   outline: none;
-  box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2);
+  box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.2);
 }
 
 /* Botões com tokens */
@@ -548,7 +548,7 @@ button:disabled {
 }
 
 .focus\:border-indigo-500:focus {
-  border-color: #6366f1;
+  border-color: #9f1239;
 }
 
 .focus\:z-10:focus {

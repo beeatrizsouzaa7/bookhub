@@ -108,11 +108,52 @@ router.get("/resumo", async (req, res) => {
       empresaId ? [empresaId] : []
     );
 
+    const [[{ total_edicoes }]] = await pool.query(
+      empresaId
+        ? "SELECT COUNT(*) AS total_edicoes FROM edicoes WHERE id_empresa = ?"
+        : "SELECT COUNT(*) AS total_edicoes FROM edicoes",
+      empresaId ? [empresaId] : []
+    );
+
+    const [[textoStats]] = await pool.query(
+      empresaId
+        ? "SELECT COUNT(*) AS total_textos, CEIL(COALESCE(SUM(CHAR_LENGTH(conteudo)), 0) / 1800) AS total_paginas FROM textos WHERE id_empresa = ?"
+        : "SELECT COUNT(*) AS total_textos, CEIL(COALESCE(SUM(CHAR_LENGTH(conteudo)), 0) / 1800) AS total_paginas FROM textos",
+      empresaId ? [empresaId] : []
+    );
+
+    const [[{ total_assinantes }]] = await pool.query(
+      empresaId
+        ? "SELECT COUNT(*) AS total_assinantes FROM assinaturas WHERE id_empresa = ? AND status = 'ativa'"
+        : "SELECT COUNT(*) AS total_assinantes FROM assinaturas WHERE status = 'ativa'",
+      empresaId ? [empresaId] : []
+    );
+
+    const [[{ total_autores }]] = await pool.query(
+      empresaId
+        ? "SELECT COUNT(DISTINCT u.id) AS total_autores FROM usuarios u JOIN usuario_empresa ue ON ue.id_usuario = u.id WHERE ue.id_empresa = ? AND u.tipo_perfil IN ('escritora', 'ambos')"
+        : "SELECT COUNT(*) AS total_autores FROM usuarios WHERE tipo_perfil IN ('escritora', 'ambos')",
+      empresaId ? [empresaId] : []
+    );
+
+    const [[{ total_leitores }]] = await pool.query(
+      empresaId
+        ? "SELECT COUNT(DISTINCT u.id) AS total_leitores FROM usuarios u JOIN usuario_empresa ue ON ue.id_usuario = u.id WHERE ue.id_empresa = ? AND u.tipo_perfil = 'leitora'"
+        : "SELECT COUNT(*) AS total_leitores FROM usuarios WHERE tipo_perfil = 'leitora'",
+      empresaId ? [empresaId] : []
+    );
+
     return res.json({
       total_empresas,
       total_usuarios,
       total_departamentos,
       total_publicacoes,
+      total_edicoes: Number(total_edicoes || 0),
+      total_textos: Number(textoStats?.total_textos || 0),
+      total_paginas: Number(textoStats?.total_paginas || 0),
+      total_assinantes: Number(total_assinantes || 0),
+      total_autores: Number(total_autores || 0),
+      total_leitores: Number(total_leitores || 0),
     });
   } catch (error) {
     console.error("Erro no resumo admin:", error);
@@ -511,6 +552,51 @@ router.put("/permissoes-usuario", async (req, res) => {
   } catch (error) {
     console.error("Erro ao salvar permissão do usuário:", error);
     return res.status(500).json({ error: "Erro ao salvar permissão do usuário." });
+  }
+});
+
+router.get("/financeiro", verifyToken, async (req, res) => {
+  try {
+    const [assRes] = await pool.query(
+      `SELECT COUNT(*) AS total_ativas, COALESCE(SUM(p.preco_mensal), 0) AS receita_mensal
+       FROM assinaturas a
+       JOIN planos_assinatura p ON p.id = a.id_plano
+       WHERE a.status = 'ativa'`
+    );
+    const [compRes] = await pool.query(
+      `SELECT COUNT(*) AS total_compras, COALESCE(SUM(valor_pago), 0) AS receita_compras
+       FROM compras_individuais
+       WHERE status_pagamento = 'pago'`
+    );
+    const [planos] = await pool.query(
+      `SELECT p.id, p.nome, p.preco_mensal, p.moeda, e.nome AS nome_base
+       FROM planos_assinatura p
+       LEFT JOIN empresas e ON e.id = p.id_empresa
+       WHERE p.ativo = 1
+       ORDER BY p.id DESC
+       LIMIT 20`
+    );
+    const [compras] = await pool.query(
+      `SELECT c.id, c.valor_pago, c.moeda, c.status_pagamento, c.created_at,
+              u.nome AS comprador_nome, e.nome AS nome_base
+       FROM compras_individuais c
+       LEFT JOIN usuarios u ON u.id = c.id_usuario
+       LEFT JOIN empresas e ON e.id = c.id_empresa
+       ORDER BY c.id DESC
+       LIMIT 15`
+    );
+
+    return res.json({
+      assinaturas_ativas: Number(assRes[0]?.total_ativas || 0),
+      receita_assinaturas: Number(assRes[0]?.receita_mensal || 0),
+      total_compras: Number(compRes[0]?.total_compras || 0),
+      receita_compras: Number(compRes[0]?.receita_compras || 0),
+      planos,
+      compras_recentes: compras,
+    });
+  } catch (error) {
+    console.error("Erro ao carregar financeiro:", error);
+    return res.status(500).json({ error: "Erro ao carregar dados financeiros." });
   }
 });
 

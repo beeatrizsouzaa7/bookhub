@@ -8,6 +8,7 @@ const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
 const routes = require("./routes");
+const { initMultibaseTables } = require("./config/initTables");
 
 const app = express();
 
@@ -20,6 +21,7 @@ const port = process.env.PORT || 3000;
 
 // Iniciar o servidor apenas se rodando localmente
 if (require.main === module) {
+    initMultibaseTables();
     const server = app.listen(port, () => {
         console.log(`Servidor rodando na porta ${port}`);
     });

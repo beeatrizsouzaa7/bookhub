@@ -16,7 +16,7 @@
   right: 0;
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(139, 92, 246, 0.1);
+  border-bottom: 1px solid rgba(225, 29, 72, 0.1);
   z-index: 1000;
   transition: all 0.3s ease;
 }
@@ -34,7 +34,7 @@
   gap: 12px;
   font-weight: 700;
   font-size: 24px;
-  color: #8B5CF6;
+  color: #e11d48;
 }
 
 .logoImage {
@@ -57,7 +57,7 @@
 }
 
 .navLink:hover {
-  color: #8B5CF6;
+  color: #e11d48;
 }
 
 .navLink::after {
@@ -67,7 +67,7 @@
   left: 0;
   width: 0;
   height: 2px;
-  background: #8B5CF6;
+  background: #e11d48;
   transition: width 0.3s ease;
 }
 
@@ -76,7 +76,7 @@
 }
 
 .ctaButton, .primaryButton {
-  background: linear-gradient(135deg, #8B5CF6, #7C3AED);
+  background: linear-gradient(135deg, #e11d48, #be123c);
   color: white;
   border: none;
   padding: 12px 24px;
@@ -89,7 +89,7 @@
 
 .ctaButton:hover, .primaryButton:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(139, 92, 246, 0.3);
+  box-shadow: 0 8px 25px rgba(225, 29, 72, 0.3);
 }
 
 .primaryButton.large {
@@ -99,8 +99,8 @@
 
 .secondaryButton {
   background: transparent;
-  color: #8B5CF6;
-  border: 2px solid #8B5CF6;
+  color: #e11d48;
+  border: 2px solid #e11d48;
   padding: 12px 24px;
   border-radius: 12px;
   font-weight: 600;
@@ -110,7 +110,7 @@
 }
 
 .secondaryButton:hover {
-  background: #8B5CF6;
+  background: #e11d48;
   color: white;
   transform: translateY(-2px);
 }
@@ -135,7 +135,7 @@
   right: 0;
   width: 50%;
   height: 100%;
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.05), rgba(124, 58, 237, 0.1));
+  background: linear-gradient(135deg, rgba(225, 29, 72, 0.05), rgba(190, 18, 60, 0.1));
   clip-path: polygon(20% 0%, 100% 0%, 100% 100%, 0% 100%);
 }
 
@@ -157,7 +157,7 @@
 }
 
 .gradientText {
-  background: linear-gradient(135deg, #8B5CF6, #7C3AED);
+  background: linear-gradient(135deg, #e11d48, #be123c);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -189,7 +189,7 @@
   display: block;
   font-size: 32px;
   font-weight: 700;
-  color: #8B5CF6;
+  color: #e11d48;
   margin-bottom: 4px;
 }
 
@@ -215,15 +215,15 @@
   background: white;
   border-radius: 16px;
   padding: 24px;
-  box-shadow: 0 10px 40px rgba(139, 92, 246, 0.1);
-  border: 1px solid rgba(139, 92, 246, 0.1);
+  box-shadow: 0 10px 40px rgba(225, 29, 72, 0.1);
+  border: 1px solid rgba(225, 29, 72, 0.1);
   transition: all 0.3s ease;
   animation: fadeInUp 0.6s ease forwards;
 }
 
 .card:hover {
   transform: translateY(-8px);
-  box-shadow: 0 20px 60px rgba(139, 92, 246, 0.2);
+  box-shadow: 0 20px 60px rgba(225, 29, 72, 0.2);
 }
 
 .card1 {
@@ -248,7 +248,7 @@
 }
 
 .cardIcon {
-  color: #8B5CF6;
+  color: #e11d48;
   margin-bottom: 12px;
 }
 
@@ -300,18 +300,18 @@
   padding: 40px 32px;
   border-radius: 20px;
   text-align: center;
-  border: 1px solid rgba(139, 92, 246, 0.1);
+  border: 1px solid rgba(225, 29, 72, 0.1);
   transition: all 0.3s ease;
 }
 
 .benefitCard:hover {
   transform: translateY(-8px);
-  box-shadow: 0 20px 60px rgba(139, 92, 246, 0.15);
-  border-color: rgba(139, 92, 246, 0.2);
+  box-shadow: 0 20px 60px rgba(225, 29, 72, 0.15);
+  border-color: rgba(225, 29, 72, 0.2);
 }
 
 .benefitIcon {
-  color: #8B5CF6;
+  color: #e11d48;
   margin-bottom: 24px;
   display: flex;
   justify-content: center;
@@ -356,7 +356,7 @@
 }
 
 .techIcon {
-  color: #8B5CF6;
+  color: #e11d48;
   margin-top: 4px;
 }
 
@@ -377,8 +377,8 @@
   background: white;
   border-radius: 20px;
   padding: 32px;
-  box-shadow: 0 20px 60px rgba(139, 92, 246, 0.1);
-  border: 1px solid rgba(139, 92, 246, 0.1);
+  box-shadow: 0 20px 60px rgba(225, 29, 72, 0.1);
+  border: 1px solid rgba(225, 29, 72, 0.1);
 }
 
 .dashboardHeader {
@@ -429,14 +429,14 @@
   padding: 20px;
   background: linear-gradient(135deg, #f8fafc, #f1f5f9);
   border-radius: 12px;
-  border: 1px solid rgba(139, 92, 246, 0.1);
+  border: 1px solid rgba(225, 29, 72, 0.1);
 }
 
 .metricValue {
   display: block;
   font-size: 28px;
   font-weight: 700;
-  color: #8B5CF6;
+  color: #e11d48;
   margin-bottom: 4px;
 }
 
@@ -466,7 +466,7 @@
 .stepNumber {
   width: 60px;
   height: 60px;
-  background: linear-gradient(135deg, #8B5CF6, #7C3AED);
+  background: linear-gradient(135deg, #e11d48, #be123c);
   color: white;
   border-radius: 50%;
   display: flex;
@@ -483,7 +483,7 @@
   position: absolute;
   width: 100px;
   height: 2px;
-  background: linear-gradient(90deg, #8B5CF6, transparent);
+  background: linear-gradient(90deg, #e11d48, transparent);
   top: 50%;
   left: 100%;
   transform: translateY(-50%);
@@ -508,7 +508,7 @@
 /* CTA Section */
 .ctaSection {
   padding: 100px 0;
-  background: linear-gradient(135deg, #8B5CF6, #7C3AED);
+  background: linear-gradient(135deg, #e11d48, #be123c);
   color: white;
 }
 
@@ -540,7 +540,7 @@
 
 .ctaSection .primaryButton {
   background: white;
-  color: #8B5CF6;
+  color: #e11d48;
 }
 
 .ctaSection .primaryButton:hover {
@@ -556,7 +556,7 @@
 
 .ctaSection .secondaryButton:hover {
   background: white;
-  color: #8B5CF6;
+  color: #e11d48;
 }
 
 /* Footer */
@@ -605,7 +605,7 @@
 }
 
 .footerLink:hover {
-  color: #8B5CF6;
+  color: #e11d48;
 }
 
 .footerBottom {

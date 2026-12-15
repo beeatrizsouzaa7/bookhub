@@ -3,8 +3,7 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import axios from 'axios'
-import { Eye, EyeOff, CheckCircle2, AlertCircle, X } from 'lucide-react'
-import HubHeader from '../components/menu/HubHeader'
+import { Eye, EyeOff, CheckCircle2, AlertCircle, X, ArrowLeft } from 'lucide-react'
 import LandingBackdrop from '../components/LandingBackdrop'
 import AuthBookshelf from '../components/AuthBookshelf'
 import styles from '../styles/landing.module.css'
@@ -25,7 +24,26 @@ export default function LoginPage({ auth }) {
 
   useEffect(() => {
     if (router.query.created === '1') {
-      const msg = 'Cadastro realizado! Faça login para acessar o HubLiterary.'
+      let msg = 'Cadastro realizado! Faça login para acessar o HubLiterary.'
+      if (typeof window !== 'undefined') {
+        const raw = sessionStorage.getItem('pendingLoginPrefill')
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw)
+            setForm((prev) => ({
+              ...prev,
+              email: parsed.email || prev.email,
+              senha: parsed.senha || prev.senha,
+            }))
+            if (parsed.tipo_perfil === 'escritora') {
+              msg = 'Cadastro de escritora enviado para verificação! Seus dados já estão preenchidos abaixo.'
+            } else {
+              msg = 'Cadastro realizado! Seu e-mail e senha já estão preenchidos abaixo para entrar.'
+            }
+          } catch (_) {}
+          sessionStorage.removeItem('pendingLoginPrefill')
+        }
+      }
       setSuccess(msg)
       setToast({ type: 'success', title: 'Conta criada', message: msg })
     }
@@ -66,7 +84,7 @@ export default function LoginPage({ auth }) {
         message: 'Você conseguiu entrar no HubLiterary. Redirecionando...',
       })
       setTimeout(() => {
-        router.push('/selecionar-base')
+        router.push('/explorar')
       }, 1100)
     } catch (err) {
       const msg = !err.response
@@ -89,7 +107,9 @@ export default function LoginPage({ auth }) {
         <title>Entrar — HubLiterary</title>
       </Head>
 
-      <HubHeader auth={auth} variant="landing" />
+      <Link href="/" className={styles.authBackBtn} aria-label="Voltar para a página inicial" title="Voltar">
+        <ArrowLeft size={18} />
+      </Link>
 
       {toast && (
         <div

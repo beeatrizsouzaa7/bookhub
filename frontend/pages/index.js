@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
-import { ArrowRight, Sparkles, Feather, LayoutDashboard, Coins, BookOpen, Bookmark, Users, Globe, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ArrowRight, Sparkles, Feather, LayoutDashboard, Coins, BookOpen, Bookmark, Users, Globe, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import HubHeader from '../components/menu/HubHeader'
 import LandingBackdrop from '../components/LandingBackdrop'
 import styles from '../styles/landing.module.css'
@@ -11,81 +11,131 @@ const FEATURED_BOOKS = [
     title: 'Dom Casmurro',
     author: 'Machado de Assis',
     genre: 'Romance',
+    year: '1899',
+    pages: '256 páginas',
     cover: 'https://covers.openlibrary.org/b/isbn/9780195103083-L.jpg?default=false',
     fallbackCover: '/img/covers/cronicas-neblina.jpg',
-    accent: '#ddd6fe',
+    accent: '#fecdd3',
+    synopsis:
+      'Bentinho revisita suas memórias de juventude e o intenso amor por Capitu, entre dúvidas, ciúmes e a eterna incerteza sobre a traição.',
+    quote: '“Olhos de cigana oblíqua e dissimulada.”',
   },
   {
     title: 'A Hora da Estrela',
     author: 'Clarice Lispector',
     genre: 'Ficção',
+    year: '1977',
+    pages: '88 páginas',
     cover: 'https://covers.openlibrary.org/b/isbn/9780811219495-L.jpg?default=false',
     fallbackCover: '/img/covers/cartas-outono.jpg',
-    accent: '#bae6fd',
+    accent: '#fecdd3',
+    synopsis:
+      'A história delicada e comovente de Macabéa, uma jovem nordestina simples vivendo no Rio de Janeiro, narrada pelo olhar inquieto de Rodrigo S.M.',
+    quote: '“Enquanto eu tiver perguntas e não houver resposta continuarei a escrever.”',
   },
   {
     title: '1984',
     author: 'George Orwell',
     genre: 'Distopia',
+    year: '1949',
+    pages: '328 páginas',
     cover: 'https://covers.openlibrary.org/b/isbn/9780451524935-L.jpg?default=false',
     fallbackCover: '/img/covers/revista-vertice.jpg',
-    accent: '#e9d5ff',
+    accent: '#ffe4e6',
+    synopsis:
+      'Sob o olhar constante do Grande Irmão, Winston Smith desafia um regime totalitário que controla a verdade, a linguagem e até os pensamentos.',
+    quote: '“Quem controla o passado controla o futuro; quem controla o presente controla o passado.”',
   },
   {
     title: 'Orgulho e Preconceito',
     author: 'Jane Austen',
     genre: 'Clássico',
+    year: '1813',
+    pages: '424 páginas',
     cover: 'https://covers.openlibrary.org/b/isbn/9780141439518-L.jpg?default=false',
     fallbackCover: '/img/covers/jardim-sinais.jpg',
     accent: '#a5f3fc',
+    synopsis:
+      'Elizabeth Bennet e o reservado Sr. Darcy precisam superar julgamentos apressados e convenções sociais na Inglaterra rural do século XIX.',
+    quote: '“É uma verdade universalmente reconhecida que um homem solteiro, de posse de boa fortuna, deve estar necessitando de uma esposa.”',
   },
   {
     title: 'O Pequeno Príncipe',
     author: 'Antoine de Saint-Exupéry',
     genre: 'Fábula',
+    year: '1943',
+    pages: '96 páginas',
     cover: 'https://covers.openlibrary.org/b/isbn/9780156012195-L.jpg?default=false',
     fallbackCover: '/img/covers/diario-atlantico.jpg',
-    accent: '#bfdbfe',
+    accent: '#fecdd3',
+    synopsis:
+      'Um piloto perdido no deserto conhece um jovem príncipe vindo de outro planeta, em uma jornada poética sobre amizade, amor e o essencial da vida.',
+    quote: '“O essencial é invisível aos olhos.”',
   },
   {
     title: 'Cem Anos de Solidão',
     author: 'Gabriel García Márquez',
     genre: 'Realismo Mágico',
+    year: '1967',
+    pages: '448 páginas',
     cover: 'https://covers.openlibrary.org/b/isbn/9780060883287-L.jpg?default=false',
     fallbackCover: '/img/covers/jardim-sinais.jpg',
-    accent: '#ddd6fe',
+    accent: '#fecdd3',
+    synopsis:
+      'A saga épica de sete gerações da família Buendía na mítica cidade de Macondo, onde o cotidiano se mistura ao fantástico e ao destino.',
+    quote: '“Muitos anos depois, diante do pelotão de fuzilamento, o coronel Aureliano Buendía havia de recordar aquela tarde remota...”',
   },
   {
     title: 'A Metamorfose',
     author: 'Franz Kafka',
     genre: 'Novela',
+    year: '1915',
+    pages: '104 páginas',
     cover: 'https://covers.openlibrary.org/b/isbn/9780553213690-L.jpg?default=false',
     fallbackCover: '/img/covers/cronicas-neblina.jpg',
-    accent: '#bae6fd',
+    accent: '#fecdd3',
+    synopsis:
+      'Gregor Samsa acorda certa manhã transformado em um inseto monstruoso, expondo o isolamento, a culpa e as tensões familiares.',
+    quote: '“Quando certa manhã Gregor Samsa acordou de sonhos intranquilos, encontrou-se em sua cama metamorfoseado num inseto monstruoso.”',
   },
   {
     title: 'O Grande Gatsby',
     author: 'F. Scott Fitzgerald',
     genre: 'Romance',
+    year: '1925',
+    pages: '208 páginas',
     cover: 'https://covers.openlibrary.org/b/isbn/9780743273565-L.jpg?default=false',
     fallbackCover: '/img/covers/revista-vertice.jpg',
-    accent: '#e9d5ff',
+    accent: '#ffe4e6',
+    synopsis:
+      'Na efervescente Era do Jazz em Nova York, o misterioso milionário Jay Gatsby organiza festas grandiosas movido por um amor do passado.',
+    quote: '“E assim seguimos em frente, barcos contra a corrente, empurrados incessantemente de volta para o passado.”',
   },
   {
     title: 'Crime e Castigo',
     author: 'Fiódor Dostoiévski',
     genre: 'Clássico',
+    year: '1866',
+    pages: '576 páginas',
     cover: 'https://covers.openlibrary.org/b/isbn/9780143058144-L.jpg?default=false',
     fallbackCover: '/img/covers/cartas-outono.jpg',
     accent: '#a5f3fc',
+    synopsis:
+      'Um mergulho psicológico na mente do ex-estudante Raskólnikov após cometer um crime em São Petersburgo e enfrentar o peso da própria consciência.',
+    quote: '“O sofrimento e a dor são sempre inevitáveis para uma inteligência ampla e um coração profundo.”',
   },
   {
     title: 'Frankenstein',
     author: 'Mary Shelley',
     genre: 'Gótico',
+    year: '1818',
+    pages: '280 páginas',
     cover: 'https://covers.openlibrary.org/b/isbn/9780141439471-L.jpg?default=false',
     fallbackCover: '/img/covers/diario-atlantico.jpg',
-    accent: '#bfdbfe',
+    accent: '#fecdd3',
+    synopsis:
+      'O jovem cientista Victor Frankenstein dá vida a uma criatura feita de partes humanas, desencadeando uma trágica reflexão sobre ambição e rejeição.',
+    quote: '“Cuidado; pois não conheço o medo e, portanto, sou poderoso.”',
   },
 ]
 
@@ -167,8 +217,18 @@ const APP_SCREENS = [
 export default function Home({ auth }) {
   const [creatorMode, setCreatorMode] = useState(null)
   const [appSlide, setAppSlide] = useState(0)
+  const [selectedBook, setSelectedBook] = useState(null)
   const activeCreatorView = creatorMode ? CREATOR_MODES[creatorMode] : null
   const totalSlides = APP_SCREENS.length
+
+  useEffect(() => {
+    if (!selectedBook) return
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setSelectedBook(null)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [selectedBook])
 
   const prevAppSlide = () => setAppSlide((prev) => (prev - 1 + totalSlides) % totalSlides)
   const nextAppSlide = () => setAppSlide((prev) => (prev + 1) % totalSlides)
@@ -211,8 +271,8 @@ export default function Home({ auth }) {
                     palavras em renda.
                   </p>
                   <div className={styles.heroActions}>
-                    <Link href={auth?.user ? '/explorar' : '/criar-conta'} className={styles.btnPrimary}>
-                      {auth?.user ? 'Entrar na plataforma' : 'Criar conta'}
+                    <Link href="/criar-conta" className={styles.btnPrimary}>
+                      Criar conta
                       <ArrowRight size={16} />
                     </Link>
                     <Link href="/explorar" className={styles.btnSecondary}>
@@ -234,7 +294,13 @@ export default function Home({ auth }) {
             <div className={styles.booksMarqueeWrap}>
               <div className={styles.booksTrack}>
                 {[...FEATURED_BOOKS, ...FEATURED_BOOKS].map((book, idx) => (
-                  <article key={`${book.title}-${idx}`} className={styles.bookCard}>
+                  <button
+                    key={`${book.title}-${idx}`}
+                    type="button"
+                    onClick={() => setSelectedBook(book)}
+                    className={styles.bookCard}
+                    title={`Ver detalhes de "${book.title}"`}
+                  >
                     <img
                       src={book.cover}
                       alt={`Capa de ${book.title}`}
@@ -253,7 +319,7 @@ export default function Home({ auth }) {
                       <h3 className={styles.bookTitle}>{book.title}</h3>
                       <p className={styles.bookAuthor}>{book.author}</p>
                     </div>
-                  </article>
+                  </button>
                 ))}
               </div>
             </div>
@@ -482,6 +548,80 @@ export default function Home({ auth }) {
             </div>
           </section>
         </main>
+
+        {selectedBook && (
+          <div
+            className={styles.bookModalBackdrop}
+            onClick={() => setSelectedBook(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="classic-book-modal-title"
+          >
+            <div
+              className={styles.bookModalCard}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                className={styles.bookModalClose}
+                onClick={() => setSelectedBook(null)}
+                aria-label="Fechar modal"
+              >
+                <X size={18} />
+              </button>
+
+              <div className={styles.bookModalGrid}>
+                <div className={styles.bookModalCoverWrap}>
+                  <img
+                    src={selectedBook.cover}
+                    alt={`Capa de ${selectedBook.title}`}
+                    className={styles.bookModalCoverImg}
+                    onError={(e) => {
+                      if (e.currentTarget.dataset.fallbackApplied) return
+                      e.currentTarget.dataset.fallbackApplied = '1'
+                      e.currentTarget.src = selectedBook.fallbackCover
+                    }}
+                  />
+                </div>
+
+                <div className={styles.bookModalContent}>
+                  <span className={styles.bookModalGenre} style={{ color: selectedBook.accent }}>
+                    {selectedBook.genre}
+                  </span>
+                  <h3 id="classic-book-modal-title" className={styles.bookModalTitle}>
+                    {selectedBook.title}
+                  </h3>
+                  <p className={styles.bookModalAuthor}>por {selectedBook.author}</p>
+
+                  <div className={styles.bookModalMetaRow}>
+                    <span className={styles.bookModalMetaPill}>Publicado em {selectedBook.year}</span>
+                    <span className={styles.bookModalMetaPill}>{selectedBook.pages}</span>
+                  </div>
+
+                  <p className={styles.bookModalSynopsis}>{selectedBook.synopsis}</p>
+
+                  {selectedBook.quote && (
+                    <blockquote className={styles.bookModalQuote}>{selectedBook.quote}</blockquote>
+                  )}
+
+                  <div className={styles.bookModalActions}>
+                    <Link href="/explorar" className={styles.btnPrimary}>
+                      Explorar catálogo
+                      <ArrowRight size={15} />
+                    </Link>
+                    <button
+                      type="button"
+                      className={styles.btnSecondary}
+                      onClick={() => setSelectedBook(null)}
+                    >
+                      Fechar
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
     </LandingBackdrop>
   )
 }
